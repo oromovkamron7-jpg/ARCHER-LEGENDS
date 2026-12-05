@@ -1,265 +1,363 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Archer Legends: Qal'a Himoyasi</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    #hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; }
-    .pill { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .btn-hud { pointer-events: auto; background: linear-gradient(135deg, #f59e0b, #d97706); border: none; color: #fff; padding: 7px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(245,158,11,0.4); }
-    #overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; z-index: 20; }
-    #overlay h1 { font-size: 28px; color: #fbbf24; margin-bottom: 10px; }
-    #overlay p { color: #cbd5e1; font-size: 15px; margin-bottom: 24px; max-width: 320px; line-height: 1.5; }
-    .btn-main { background: linear-gradient(135deg, #22c55e, #16a34a); border: none; color: #fff; padding: 14px 36px; border-radius: 30px; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgba(34,197,94,0.4); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ARCHER LEGENDS 3D</title>
+<script src="https://telegram.org"></script>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body { margin: 0; overflow: hidden; background: #090d16; font-family: 'Segoe UI', Tahoma, sans-serif; touch-action: none; }
+  #top-ui {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    color: #fff; font-weight: bold; pointer-events: none; z-index: 10;
+  }
+  .badge {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15);
+    padding: 8px 14px; border-radius: 12px; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+  }
+  #bottom-ui {
+    position: absolute; bottom: 15px; left: 10px; right: 10px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 10;
+  }
+  .skill-btn {
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border: 1.5px solid #38bdf8; border-radius: 14px; color: #fff;
+    padding: 8px 4px; text-align: center; font-size: 12px; font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  }
+  .skill-btn:active { transform: scale(0.93); }
+  .skill-btn span { display: block; font-size: 20px; margin-bottom: 2px; }
+  .skill-btn small { color: #facc15; font-size: 11px; }
+  #boss-bar-wrap {
+    display: none; position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+    width: 75%; background: rgba(0,0,0,0.7); border: 2px solid #ef4444;
+    border-radius: 10px; padding: 3px; z-index: 10;
+  }
+  #boss-bar { height: 12px; width: 100%; background: linear-gradient(90deg, #dc2626, #f87171); border-radius: 6px; transition: width 0.2s; }
+  #boss-title { text-align: center; color: #fca5a5; font-size: 12px; font-weight: bold; margin-bottom: 2px; }
+  #screen {
+    position: absolute; inset: 0; background: rgba(9, 13, 22, 0.9);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; text-align: center; z-index: 20; padding: 20px;
+  }
+  #screen h1 { font-size: 32px; color: #facc15; margin: 0 0 10px; text-shadow: 0 0 20px rgba(250,204,21,0.5); }
+  #screen p { color: #cbd5e1; font-size: 16px; max-width: 320px; line-height: 1.5; }
+  .start-btn {
+    background: linear-gradient(135deg, #22c55e, #16a34a); border: none;
+    padding: 16px 42px; font-size: 20px; font-weight: bold; color: #fff;
+    border-radius: 16px; margin-top: 20px; box-shadow: 0 6px 20px rgba(34,197,94,0.4);
+  }
+</style>
 </head>
 <body>
-  <div id="hud">
-    <div style="display:flex; gap:8px;">
-      <div class="pill">❤️ <span id="hp">100</span></div>
-      <div class="pill">🪙 <span id="gold">0</span></div>
-      <div class="pill">🌊 <span id="wave">1</span></div>
-    </div>
-    <button class="btn-hud" onclick="upgradeBow()">⬆️ Kamon (<span id="cost">30</span>🪙)</button>
-  </div>
 
-  <div id="overlay">
-    <h1>🏹 ARCHER LEGENDS</h1>
-    <p id="msg">Ekranga bosib torting va qo'yib yuboring — dushmanlarni qal'aga yaqinlashtirmang!</p>
-    <button class="btn-main" onclick="startGame()">O'YINNI BOSHLASH</button>
-  </div>
+<div id="top-ui">
+  <div class="badge">🪙 <span id="gold">50</span></div>
+  <div class="badge">⚔️ Bosqich <span id="wave">1</span></div>
+  <div class="badge">🏰 <span id="hp">100</span>%</div>
+</div>
 
-  <canvas id="game"></canvas>
+<div id="boss-bar-wrap">
+  <div id="boss-title">👹 ULKAN BOSS</div>
+  <div id="boss-bar"></div>
+</div>
 
-  <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      Telegram.WebApp.ready();
-      Telegram.WebApp.expand();
-    }
+<div id="bottom-ui">
+  <button class="skill-btn" onclick="buyPower()"><span>🏹</span>Kuch x<b id="pwr-txt">1</b><small id="pwr-cost">40🪙</small></button>
+  <button class="skill-btn" onclick="buyMulti()"><span>🔱</span>O'q: <b id="mul-txt">1</b><small id="mul-cost">80🪙</small></button>
+  <button class="skill-btn" onclick="castFreeze()"><span>❄️</span>Muzlatish<small>30🪙</small></button>
+  <button class="skill-btn" onclick="castMeteor()"><span>🔥</span>Olov<small>60🪙</small></button>
+</div>
 
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    let W, H;
+<div id="screen">
+  <h1>🏹 ARCHER LEGENDS</h1>
+  <p>Ekranga bosib dushmanlarni o'qqa tuting! Tangalar yig'ib kamonni kuchaytiring va qal'ani himoya qiling.</p>
+  <div id="stats" style="display:none; margin-top:10px; font-size:18px; color:#facc15;"></div>
+  <button class="start-btn" onclick="startGame()">JANGNI BOSHLASH</button>
+</div>
 
-    function resize() {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
+<script src="https://cloudflare.com"></script>
+<script>
+if(window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx;
+function playTone(freq, type, dur, vol=0.1) {
+  try {
+    if (!actx) actx = new AudioCtx();
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, actx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.3, actx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.start(); osc.stop(actx.currentTime + dur);
+  } catch(e){}
+}
 
-    let hp = 100, gold = 0, wave = 1, bowDmg = 25, upgCost = 30;
-    let playing = false, dragging = false;
-    let dragStart = {x:0, y:0}, dragCurr = {x:0, y:0};
-    let arrows = [], enemies = [], particles = [], spawnTimer = 0, kills = 0;
+let gold = 50, hp = 100, wave = 1, kills = 0, power = 1, multi = 1;
+let pwrCost = 40, mulCost = 80, playing = false, frozenTimer = 0;
 
-    function updateHUD() {
-      document.getElementById('hp').textContent = Math.max(0, hp);
-      document.getElementById('gold').textContent = gold;
-      document.getElementById('wave').textContent = wave;
-      document.getElementById('cost').textContent = upgCost;
-    }
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f172a);
+scene.fog = new THREE.Fog(0x0f172a, 18, 52);
 
-    function upgradeBow() {
-      if (gold >= upgCost) {
-        gold -= upgCost;
-        bowDmg += 15;
-        upgCost = Math.round(upgCost * 1.5);
-        updateHUD();
-      }
-    }
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 8.5, 11);
+camera.lookAt(0, 0, -6);
 
-    function startGame() {
-      hp = 100; gold = 0; wave = 1; bowDmg = 25; upgCost = 30; kills = 0;
-      arrows = []; enemies = []; particles = [];
-      playing = true;
-      document.getElementById('overlay').style.display = 'none';
-      updateHUD();
-    }
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
 
-    function getBowPos() { return { x: 65, y: H - 110 }; }
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const sun = new THREE.DirectionalLight(0xfef08a, 1);
+sun.position.set(8, 20, 12);
+scene.add(sun);
 
-    canvas.addEventListener('pointerdown', e => {
-      if (!playing) return;
-      dragging = true;
-      dragStart = { x: e.clientX, y: e.clientY };
-      dragCurr = { x: e.clientX, y: e.clientY };
-    });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(24, 70), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+ground.rotation.x = -Math.PI/2; ground.position.z = -20;
+scene.add(ground);
 
-    canvas.addEventListener('pointermove', e => {
-      if (dragging) dragCurr = { x: e.clientX, y: e.clientY };
-    });
+const path = new THREE.Mesh(new THREE.PlaneGeometry(11, 70), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+path.rotation.x = -Math.PI/2; path.position.set(0, 0.02, -20);
+scene.add(path);
 
-    canvas.addEventListener('pointerup', () => {
-      if (!dragging || !playing) return;
-      dragging = false;
-      const dx = dragStart.x - dragCurr.x;
-      const dy = dragStart.y - dragCurr.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 15) {
-        const power = Math.min(dist * 0.16, 24);
-        const angle = Math.atan2(dy, dx);
-        const bow = getBowPos();
-        arrows.push({
-          x: bow.x, y: bow.y,
-          vx: Math.cos(angle) * power,
-          vy: Math.sin(angle) * power
-        });
-      }
-    });
+const wall = new THREE.Mesh(new THREE.BoxGeometry(12, 2.2, 2), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+wall.position.set(0, 1.1, 5.5);
+scene.add(wall);
 
-    function spawnEnemy() {
-      const maxHp = 20 + wave * 12;
-      enemies.push({
-        x: W + 30,
-        y: H - 65,
-        hp: maxHp,
-        maxHp: maxHp,
-        speed: 0.7 + Math.min(wave * 0.12, 1.8),
-        r: 20
-      });
-    }
+const archer = new THREE.Group();
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.4), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.38), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+head.position.y = 1;
+archer.add(body, head);
+archer.position.set(0, 2.8, 5.5);
+scene.add(archer);
 
-    function boom(x, y, color) {
-      for (let i = 0; i < 10; i++) {
-        particles.push({
-          x, y,
-          vx: (Math.random() - 0.5) * 6,
-          vy: (Math.random() - 0.5) * 6,
-          life: 25, color
-        });
-      }
-    }
+let arrows = [], enemies = [], particles = [];
 
-    function loop() {
-      ctx.clearRect(0, 0, W, H);
+function spawnParticles(pos, color, count=10) {
+  for(let i=0; i<count; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color }));
+    p.position.copy(pos);
+    p.userData = {
+      vx: (Math.random()-0.5)*0.35,
+      vy: Math.random()*0.3 + 0.1,
+      vz: (Math.random()-0.5)*0.35,
+      life: 1.0
+    };
+    scene.add(p); particles.push(p);
+  }
+}
 
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, '#0f172a');
-      grad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+function shootAt(targetX, targetZ) {
+  if(!playing) return;
+  playTone(520, 'triangle', 0.12, 0.08);
+  const dx = targetX - archer.position.x;
+  const dz = targetZ - archer.position.z;
+  const baseAngle = Math.atan2(dx, dz);
+  archer.rotation.y = baseAngle;
 
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.15)';
-      ctx.beginPath(); ctx.arc(W - 80, 100, 45, 0, Math.PI * 2); ctx.fill();
+  for(let i=0; i<multi; i++) {
+    const offset = (i - (multi-1)/2) * 0.12;
+    const ang = baseAngle + offset;
+    const arrow = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 1.8),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    arrow.position.set(archer.position.x, 2.5, 4.8);
+    arrow.rotation.x = Math.PI/2;
+    arrow.rotation.z = -ang;
+    arrow.userData = { vx: Math.sin(ang)*0.85, vz: Math.cos(ang)*0.85 };
+    scene.add(arrow); arrows.push(arrow);
+  }
+}
 
-      ctx.fillStyle = '#14532d';
-      ctx.fillRect(0, H - 45, W, 45);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(0, H - 48, W, 4);
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+function handleTap(clientX, clientY) {
+  if(!playing) return;
+  mouse.x = (clientX / innerWidth) * 2 - 1;
+  mouse.y = -(clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObject(ground);
+  if(hits.length > 0) {
+    shootAt(hits[0].point.x, Math.min(hits[0].point.z, 2));
+  }
+}
 
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(15, H - 140, 65, 95);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(10, H - 152, 75, 16);
+window.addEventListener('touchstart', e => {
+  if(e.target.closest('button')) return;
+  handleTap(e.touches[0].clientX, e.touches[0].clientY);
+});
+window.addEventListener('mousedown', e => {
+  if(e.target.closest('button')) return;
+  handleTap(e.clientX, e.clientY);
+});
 
-      const bow = getBowPos();
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(bow.x, bow.y, 12, 0, Math.PI * 2); ctx.fill();
+function spawnEnemy(isBoss=false) {
+  const type = isBoss ? 3 : Math.floor(Math.random()*3);
+  let size = [1, 1.4, 1], color = 0xef4444, speed = 0.08 + wave*0.008, maxHp = wave * 2;
+  if(type === 1) { size = [0.8, 0.8, 1.3]; color = 0xa855f7; speed *= 1.5; maxHp = Math.max(1, wave); }
+  if(type === 2) { size = [1.3, 1.7, 1.3]; color = 0xf97316; speed *= 0.7; maxHp = wave * 4; }
+  if(isBoss)     { size = [2.6, 3.2, 2.6]; color = 0xdc2626; speed = 0.045; maxHp = wave * 25; }
 
-      if (dragging) {
-        const dx = dragStart.x - dragCurr.x;
-        const dy = dragStart.y - dragCurr.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 15) {
-          const power = Math.min(dist * 0.16, 24);
-          const angle = Math.atan2(dy, dx);
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.7)';
-          for (let t = 3; t < 35; t += 4) {
-            const px = bow.x + Math.cos(angle) * power * t;
-            const py = bow.y + Math.sin(angle) * power * t + 0.5 * 0.35 * t * t;
-            ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-      }
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(...size),
+    new THREE.MeshStandardMaterial({ color })
+  );
+  mesh.position.set((Math.random()-0.5)*8.5, size[1]/2, -36);
+  mesh.userData = { hp: maxHp, maxHp, speed, isBoss, reward: isBoss ? wave*60 : 10 + wave*2 };
+  scene.add(mesh); enemies.push(mesh);
 
-      if (playing) {
-        spawnTimer++;
-        if (spawnTimer > Math.max(55, 140 - wave * 10)) {
-          spawnEnemy();
-          spawnTimer = 0;
-        }
+  if(isBoss) {
+    document.getElementById('boss-bar-wrap').style.display = 'block';
+    document.getElementById('boss-bar').style.width = '100%';
+  }
+}
 
-        for (let i = arrows.length - 1; i >= 0; i--) {
-          const a = arrows[i];
-          a.vy += 0.35;
-          a.x += a.vx;
-          a.y += a.vy;
+setInterval(() => {
+  if(!playing) return;
+  spawnEnemy(false);
+}, 1250);
 
-          ctx.save();
-          ctx.translate(a.x, a.y);
-          ctx.rotate(Math.atan2(a.vy, a.vx));
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(-12, -2, 24, 4);
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.fill();
-          ctx.restore();
+function updateUI() {
+  document.getElementById('gold').innerText = gold;
+  document.getElementById('hp').innerText = Math.max(0, hp);
+  document.getElementById('wave').innerText = wave;
+}
 
-          let hit = false;
-          for (let j = enemies.length - 1; j >= 0; j--) {
-            const en = enemies[j];
-            if (Math.hypot(a.x - en.x, a.y - en.y) < en.r + 10) {
-              en.hp -= bowDmg;
-              boom(a.x, a.y, '#ef4444');
-              hit = true;
-              if (en.hp <= 0) {
-                gold += 10 + wave * 2;
-                kills++;
-                if (kills % 5 === 0) wave++;
-                boom(en.x, en.y, '#fbbf24');
-                enemies.splice(j, 1);
-                updateHUD();
-              }
-              break;
-            }
-          }
-          if (hit || a.y > H || a.x > W + 50) arrows.splice(i, 1);
-        }
+function buyPower() {
+  if(gold >= pwrCost) {
+    gold -= pwrCost; power++; pwrCost = Math.round(pwrCost * 1.5);
+    document.getElementById('pwr-txt').innerText = power;
+    document.getElementById('pwr-cost').innerText = pwrCost + '🪙';
+    playTone(800, 'sine', 0.2); updateUI();
+  }
+}
+function buyMulti() {
+  if(gold >= mulCost && multi < 5) {
+    gold -= mulCost; multi++; mulCost = Math.round(mulCost * 1.8);
+Koddan ehtiyotkorlik bilan foydalaning.
+document.getElementById('mul-txt').innerText = multi;
+document.getElementById('mul-cost').innerText = multi >= 5 ? 'MAX' : mulCost + '🪙';
+playTone(900, 'sine', 0.2); updateUI();
+}
+}
+function castFreeze() {
+if(gold >= 30) {
+gold -= 30; frozenTimer = 240;
+playTone(1100, 'sine', 0.4); updateUI();
+}
+}
+function castMeteor() {
+if(gold >= 60) {
+gold -= 60; playTone(150, 'sawtooth', 0.5, 0.2);
+for(let i=enemies.length-1; i>=0; i--) {
+spawnParticles(enemies[i].position, 0xf97316, 15);
+gold += enemies[i].userData.reward;
+if(enemies[i].userData.isBoss) document.getElementById('boss-bar-wrap').style.display = 'none';
+scene.remove(enemies[i]); enemies.splice(i,1);
+}
+updateUI();
+}
+}
+function startGame() {
+enemies.forEach(e => scene.remove(e));
+arrows.forEach(a => scene.remove(a));
+enemies = []; arrows = []; gold = 50; hp = 100; wave = 1; kills = 0; power = 1; multi = 1;
+pwrCost = 40; mulCost = 80; frozenTimer = 0; playing = true;
+document.getElementById('pwr-txt').innerText = 1; document.getElementById('pwr-cost').innerText = '40🪙';
+document.getElementById('mul-txt').innerText = 1; document.getElementById('mul-cost').innerText = '80🪙';
+document.getElementById('boss-bar-wrap').style.display = 'none';
+document.getElementById('screen').style.display = 'none';
+updateUI();
+}
+function animate() {
+requestAnimationFrame(animate);
+if(frozenTimer > 0) frozenTimer--;
+for(let i=particles.length-1; i>=0; i--) {
+let p = particles[i];
+p.position.x += p.userData.vx; p.position.y += p.userData.vy; p.position.z += p.userData.vz;
+p.userData.vy -= 0.015; p.userData.life -= 0.03;
+p.scale.setScalar(Math.max(0.01, p.userData.life));
+if(p.userData.life <= 0) { scene.remove(p); particles.splice(i,1); }
+}
+if(!playing) { renderer.render(scene, camera); return; }
+for(let i=arrows.length-1; i>=0; i--) {
+let a = arrows[i];
+a.position.x += a.userData.vx; a.position.z += a.userData.vz;
+if(a.position.z < -42 || Math.abs(a.position.x) > 15) {
+scene.remove(a); arrows.splice(i,1);
+}
+}
+for(let i=enemies.length-1; i>=0; i--) {
+let e = enemies[i];
+let spd = frozenTimer > 0 ? e.userData.speed * 0.25 : e.userData.speed;
+e.position.z += spd;
+e.rotation.y += 0.04;
+let hitDist = e.userData.isBoss ? 2.2 : 1.2;
+for(let j=arrows.length-1; j>=0; j--) {
+if(e.position.distanceTo(arrows[j].position) < hitDist) {
+spawnParticles(arrows[j].position, 0xfacc15, 5);
+scene.remove(arrows[j]); arrows.splice(j,1);
+e.userData.hp -= power;
+playTone(260, 'square', 0.08, 0.06);
+if(e.userData.isBoss) {
+document.getElementById('boss-bar').style.width = Math.max(0, (e.userData.hp / e.userData.maxHp)*100) + '%';
+}
+if(e.userData.hp <= 0) {
+spawnParticles(e.position, 0xef4444, e.userData.isBoss ? 30 : 12);
+playTone(120, 'sawtooth', 0.25, 0.12);
+gold += e.userData.reward;
+kills++;
+if(e.userData.isBoss) {
+document.getElementById('boss-bar-wrap').style.display = 'none';
+wave++;
+} else if(kills % 10 === 0) {
+spawnEnemy(true);
+}
+scene.remove(e); enemies.splice(i,1);
+updateUI();
+}
+break;
+}
+}
+if(e && e.position.z > 4.2) {
+spawnParticles(e.position, 0xffffff, 12);
+hp -= e.userData.isBoss ? 50 : 15;
+if(e.userData.isBoss) document.getElementById('boss-bar-wrap').style.display = 'none';
+scene.remove(e); enemies.splice(i,1);
+playTone(90, 'sawtooth', 0.3, 0.15);
+updateUI();
+if(hp <= 0) {
+playing = false;
+document.getElementById('stats').style.display = 'block';
+document.getElementById('stats').innerText = 'Bosqich: ' + wave + ' | Yig‘ilgan oltin: ' + gold + '🪙';
+document.getElementById('screen').style.display = 'flex';
+}
+}
+}
+renderer.render(scene, camera);
+}
+window.addEventListener('resize', () => {
+camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+renderer.setSize(innerWidth, innerHeight);
+});
+animate();
 
-        for (let i = enemies.length - 1; i >= 0; i--) {
-          const en = enemies[i];
-          en.x -= en.speed;
-
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath(); ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(en.x - 10, en.y - 6, 5, 5);
-
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(en.x - 18, en.y - 30, 36, 5);
-          ctx.fillStyle = '#22c55e';
-          ctx.fillRect(en.x - 18, en.y - 30, 36 * (en.hp / en.maxHp), 5);
-
-          if (en.x < 85) {
-            hp -= 20;
-            boom(85, en.y, '#ef4444');
-            enemies.splice(i, 1);
-            updateHUD();
-            if (hp <= 0) {
-              playing = false;
-              document.getElementById('msg').textContent = `O'yin tugadi! Siz ${wave}-to'lqingacha yetib bordingiz.`;
-              document.getElementById('overlay').style.display = 'flex';
-            }
-          }
-        }
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx; p.y += p.vy; p.life--;
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, 4, 4);
-        if (p.life <= 0) particles.splice(i, 1);
-      }
-
-      requestAnimationFrame(loop);
-    }
-    loop();
-  </script>
+</script>
 </body>
 </html>
+
+
+
